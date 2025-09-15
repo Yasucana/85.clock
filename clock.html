@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Computing Puzzle</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+        }
+        canvas {
+            border: 2px solid #333;
+            background-color: #fff;
+        }
+        #controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #status {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        #instructions {
+            max-width: 600px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="instructions">
+        <h2>Quantum Computing Puzzle</h2>
+        <p>Adjust the qubit's state (red arrow) using buttons to change theta (vertical angle) and phi (horizontal angle) to match the target state (green arrow) on the Bloch sphere. Get the angle within 5° to win!</p>
+    </div>
+    <canvas id="blochCanvas" width="400" height="400"></canvas>
+    <div id="controls">
+        <button onclick="adjustAngle('theta', 10)">Theta +10°</button>
+        <button onclick="adjustAngle('theta', -10)">Theta -10°</button>
+        <button onclick="adjustAngle('phi', 10)">Phi +10°</button>
+        <button onclick="adjustAngle('phi', -10)">Phi -10°</button>
+        <button onclick="resetPuzzle()">Reset Puzzle</button>
+    </div>
+    <div id="status">Angle to target: --°</div>
+
+    <script>
+        const canvas = document.getElementById('blochCanvas');
+        const ctx = canvas.getContext('2d');
+        const status = document.getElementById('status');
+
+        // Qubit state as angles on Bloch sphere (theta, phi)
+        let qubitState = { theta: 0, phi: 0 }; // Initial |0> state
+        let targetState = { theta: Math.PI / 2, phi: Math.PI / 4 }; // Example target
+
+        function drawBlochSphere() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 150;
+
+            // Draw sphere outline
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#333';
+            ctx.stroke();
+
+            // Draw axes
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - radius);
+            ctx.lineTo(centerX, centerY + radius);
+            ctx.moveTo(centerX - radius, centerY);
+            ctx.lineTo(centerX + radius, centerY);
+            ctx.strokeStyle = '#999';
+            ctx.stroke();
+
+            // Project qubit state (red arrow)
+            const qubitX = radius * Math.sin(qubitState.theta) * Math.cos(qubitState.phi);
+            const qubitY = radius * Math.sin(qubitState.theta) * Math.sin(qubitState.phi);
+            const qubitZ = radius * Math.cos(qubitState.theta);
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(centerX + qubitX, centerY - qubitZ);
+            ctx.strokeStyle = 'red';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Project target state (green arrow)
+            const targetX = radius * Math.sin(targetState.theta) * Math.cos(targetState.phi);
+            const targetY = radius * Math.sin(targetState.theta) * Math.sin(targetState.phi);
+            const targetZ = radius * Math.cos(targetState.theta);
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(centerX + targetX, centerY - targetZ);
+            ctx.strokeStyle = 'green';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Update status
+            const angleDiff = angleBetweenStates();
+            status.textContent = `Angle to target: ${angleDiff.toFixed(1)}°`;
+            if (angleDiff < 5) {
+                status.textContent += ' - Success!';
+                status.style.color = 'green';
+            } else {
+                status.style.color = 'black';
+            }
+        }
+
+        function angleBetweenStates() {
+            // Cosine of angle between two Bloch vectors
+            const cosAngle = Math.cos(qubitState.theta) * Math.cos(targetState.theta) +
+                             Math.sin(qubitState.theta) * Math.sin(targetState.theta) *
+                             Math.cos(qubitState.phi - targetState.phi);
+            return Math.acos(cosAngle) * (180 / Math.PI);
+        }
+
+        function adjustAngle(angleType, degrees) {
+            const radians = degrees * (Math.PI / 180);
+            if (angleType === 'theta') {
+                qubitState.theta = (qubitState.theta + radians) % (2 * Math.PI);
+                if (qubitState.theta < 0) qubitState.theta += 2 * Math.PI;
+            } else if (angleType === 'phi') {
+                qubitState.phi = (qubitState.phi + radians) % (2 * Math.PI);
+                if (qubitState.phi < 0) qubitState.phi += 2 * Math.PI;
+            }
+            drawBlochSphere();
+        }
+
+        function resetPuzzle() {
+            qubitState = { theta: 0, phi: 0 }; // Reset to |0>
+            targetState = {
+                theta: Math.random() * Math.PI,
+                phi: Math.random() * 2 * Math.PI
+            };
+            status.style.color = 'black';
+            drawBlochSphere();
+        }
+
+        // Initialize
+        drawBlochSphere();
+    </script>
+</body>
+</html>
